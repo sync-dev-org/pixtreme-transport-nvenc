@@ -24,7 +24,7 @@ For a uv project:
 uv add pixtreme-transport-nvenc
 ```
 
-The package depends on `pixtreme>=2.25.3`, whose wheel supplies the
+The package depends on `pixtreme>=2.35.0`, whose wheel supplies the
 `PixelBuffer` type and its shared library (`libpixtreme.so.2` on Linux,
 `pixtreme-2.dll` on Windows). The encoder finds that library in the same
 environment. At runtime, the encoder loads `libcuda.so.1` and
@@ -63,6 +63,10 @@ an `unsupported` error reason identifying the codec and setting. Invalid
 arguments and conflicting settings use `invalid_configuration`. Unsupported
 configurations are also distinguished from driver-query, initialization and
 resource-allocation failures.
+
+Session creation rejects an incompatible pixtreme library before calling CUDA
+or NVENC, with an `unsupported` reason, a `fatal` classification, and a message
+containing the build header's and loaded library's pixtreme ABI versions.
 
 ## Use from Python
 
@@ -135,13 +139,13 @@ archive's SHA256 against the shared Release before extracting it.
 
 Set `recipes` to the extracted archive's `recipes/` directory, and choose
 an encoder version present in that archive. For the current SDK dependency,
-export pixtreme 2.25.3 into the same fresh Conan home:
+export pixtreme 2.35.0 into the same fresh Conan home:
 
 ```bash
 version=X.Y.Z
 recipes=/absolute/path/to/verified-shared-release/recipes
 export CONAN_HOME="$(mktemp -d)"
-conan export "$recipes/pixtreme" --version 2.25.3
+conan export "$recipes/pixtreme" --version 2.35.0
 conan export "$recipes/pixtreme-transport-nvenc" --version "$version"
 conan profile detect
 ```
