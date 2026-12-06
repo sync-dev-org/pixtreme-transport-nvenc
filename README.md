@@ -24,9 +24,9 @@ For a uv project:
 uv add pixtreme-transport-nvenc
 ```
 
-The package depends on `pixtreme>=2.40.0`, whose wheel supplies the
-`PixelBuffer` type and its shared library (`libpixtreme.so.2` on Linux,
-`pixtreme-2.dll` on Windows). The encoder finds that library in the same
+The package depends on `pixtreme>=3.0.0`, whose wheel supplies the
+`PixelBuffer` type and its shared library (`libpixtreme.so.3` on Linux,
+`pixtreme-3.dll` on Windows). The encoder finds that library in the same
 environment. At runtime, the encoder loads `libcuda.so.1` and
 `libnvidia-encode.so.1` on Linux, or `nvcuda.dll` and `nvEncodeAPI64.dll` from
 Windows System32. Neither driver library
@@ -139,13 +139,13 @@ archive's SHA256 against the shared Release before extracting it.
 
 Set `recipes` to the extracted archive's `recipes/` directory, and choose
 an encoder version present in that archive. For the current SDK dependency,
-export pixtreme 2.40.0 into the same fresh Conan home:
+export pixtreme 3.0.0 into the same fresh Conan home:
 
 ```bash
 version=X.Y.Z
 recipes=/absolute/path/to/verified-shared-release/recipes
 export CONAN_HOME="$(mktemp -d)"
-conan export "$recipes/pixtreme" --version 2.40.0
+conan export "$recipes/pixtreme" --version 3.0.0
 conan export "$recipes/pixtreme-transport-nvenc" --version "$version"
 conan profile detect
 ```
@@ -229,7 +229,7 @@ install(TARGETS output LIBRARY DESTINATION pixtreme/transport/output)
 ```
 
 Keep the encoder in its own wheel. If the consumer wheel uses `auditwheel
-repair`, exclude `libpixtreme_nvenc.so`, `libpixtreme.so.2` and the NVIDIA
+repair`, exclude `libpixtreme_nvenc.so`, `libpixtreme.so.3` and the NVIDIA
 driver libraries from copying. Relative `$ORIGIN` paths allow the Python environment to move without
 breaking library loading.
 
