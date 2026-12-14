@@ -24,7 +24,7 @@ For a uv project:
 uv add pixtreme-transport-nvenc
 ```
 
-The package depends on `pixtreme>=3.0.0`, whose wheel supplies the
+The package depends on `pixtreme>=3.8.0`, whose wheel supplies the
 `PixelBuffer` type and its shared library (`libpixtreme.so.3` on Linux,
 `pixtreme-3.dll` on Windows). The encoder finds that library in the same
 environment. At runtime, the encoder loads `libcuda.so.1` and
@@ -139,13 +139,13 @@ archive's SHA256 against the shared Release before extracting it.
 
 Set `recipes` to the extracted archive's `recipes/` directory, and choose
 an encoder version present in that archive. For the current SDK dependency,
-export pixtreme 3.0.0 into the same fresh Conan home:
+export pixtreme 3.8.0 into the same fresh Conan home:
 
 ```bash
 version=X.Y.Z
 recipes=/absolute/path/to/verified-shared-release/recipes
 export CONAN_HOME="$(mktemp -d)"
-conan export "$recipes/pixtreme" --version 3.0.0
+conan export "$recipes/pixtreme" --version 3.8.0
 conan export "$recipes/pixtreme-transport-nvenc" --version "$version"
 conan profile detect
 ```
@@ -180,7 +180,7 @@ the two SDKs in one prefix and retain their relative library layout. Before
 using the encoder, compare its runtime ABI with the header as described below.
 
 The package provides `<pixtreme/nvenc/c/encoder.h>` for C and
-`<pixtreme/nvenc/encoder.hpp>` for C++17. The C++ wrapper is header-only;
+`<pixtreme/nvenc/encoder.hpp>` for C++20. The C++ wrapper is header-only;
 only C functions cross the shared-library boundary. Both headers include
 pixtreme's `<pixtreme/pixel_buffer.h>` and require neither CUDA headers nor
 core headers. The package configuration finds pixtreme through Conan or beside
@@ -207,7 +207,8 @@ target_link_libraries(output_module PRIVATE pixtreme::transport_nvenc)
 ```
 
 The target supplies the public include directories, the pixtreme target,
-C++17 requirement and shared library. On Windows, the SDK contains
+C++20 requirement and shared library. The SDK builds use GCC 14 on Linux
+and MSVC 19.44 (Visual Studio 2022) on Windows. On Windows, the SDK contains
 `bin/pixtreme_nvenc-6.dll` and `lib/pixtreme_nvenc.lib`; link through
 `pixtreme::transport_nvenc`. Use a compatible MSVC toolchain with the dynamic
 C runtime (`/MD`). The application must make the encoder's `bin/` and
@@ -256,11 +257,16 @@ After preparing the checkout's Conan dependencies as described in
 [Development](docs/development.md#tests), the underlying CMake build is:
 
 ```bash
-python3 cpp/conan/prepare.py --offline --output build/cpp
-. ./build/cpp/conanbuild.sh
+nvenc_jobs='<parallel-jobs>'
+export PATH="$PWD/python/.venv/bin:$PATH"
+mkdir -p build
+ashiba prepare python/pyproject.toml --purpose cpp --mode offline --stage install > build/cpp-prepare.json
+activation=$(python3 -c 'import json; print(json.load(open("build/cpp-prepare.json"))["activation"]["sh"])')
+build_toolchain=$(python3 -c 'import json; print(json.load(open("build/cpp-prepare.json"))["toolchain"])')
+. "$activation"
 cd cpp
-cmake --preset conan-release -DBUILD_SHARED_LIBS=OFF
-cmake --build --preset conan-release -j8
+cmake --preset conan-release -DCMAKE_TOOLCHAIN_FILE="$build_toolchain" -DBUILD_SHARED_LIBS=OFF
+cmake --build --preset conan-release -j"$nvenc_jobs"
 cmake --install ../build/cpp --prefix "$PWD/../build/static-prefix"
 cd ..
 ```
